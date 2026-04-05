@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Healthcare AI Knowledge Engine - Frontend MVP</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header>
+    <h1>Healthcare AI Knowledge Engine</h1>
+    <p>前端MVP（基于当前后端接口）</p>
+    <p class="hint">提示：系统完整性接口需要 admin 角色；其余操作按当前角色鉴权。</p>
+  </header>
+
+  <section class="card" id="workbench">
+    <h2>医护工作台</h2>
+    <div class="grid">
+      <button id="btnOverview">刷新概览指标</button>
+      <button id="btnClearOutputs">清空输出</button>
+      <button id="btnExportPanels">导出面板JSON</button>
+      <label>导入面板JSON
+        <input id="panelImportFile" type="file" accept="application/json,.json" />
+      </label>
+      <button id="btnImportPanels">导入面板JSON</button>
+      <a href="#query">去智能问答</a>
+      <a href="#docs">去文档治理</a>
+      <a href="#audit" data-perm-link="audit">去审计查询</a>
+      <a href="#systemOps" data-perm-link="admin">去系统运维</a>
+    </div>
+    <pre id="overviewBox"></pre>
+  </section>
+
+  <section class="card" id="config">
+    <h2>连接配置</h2>
+    <div class="grid">
+      <label>Base URL
+        <input id="baseUrl" value="http://127.0.0.1:8000" />
+      </label>
+      <label>API Key
+        <input id="apiKey" value="demo-key" />
+      </label>
+      <label>Role
+        <select id="role">
+          <option>admin</option>
+          <option>reviewer</option>
+          <option selected>uploader</option>
+        </select>
+      </label>
+      <label>Timeout(ms)
+        <input id="timeoutMs" type="number" value="10000" min="1000" max="120000" step="1000" inputmode="numeric" pattern="[0-9]*" aria-describedby="timeoutHint" title="请输入 1000 到 120000 之间的毫秒值" />
+      </label>
+      <button id="btnSave">保存配置</button>
+      <button id="btnResetSession">重置会话</button>
+      <button id="btnCopyHeaders">复制请求头</button>
+      <button id="btnHealth">健康检查</button>
+      <button id="btnCaps">读取能力</button>
+    </div>
+    <div id="roleHint" class="hint"></div>
+    <div id="timeoutHint" class="hint">Timeout 范围：1000ms ~ 120000ms（建议 10000ms）</div>
+    <div class="grid">
+      <button id="btnRoleAdmin">切换到 admin</button>
+      <button id="btnRoleReviewer">切换到 reviewer</button>
+      <button id="btnRoleUploader">切换到 uploader</button>
+    </div>
+    <pre id="statusBox"></pre>
+  </section>
+
+  <section class="card" id="query">
+    <h2>智能问答</h2>
+    <label>演示模板
+      <select id="queryTemplate">
+        <option value="">手动输入</option>
+        <option value="vte_path">术后VTE护理路径</option>
+        <option value="antibiotic_allergy">青霉素过敏与抗菌药替代</option>
+        <option value="icu_sedation">ICU镇静评估流程</option>
+      </select>
+    </label>
+    <button id="btnApplyQueryTemplate">应用模板</button>
+    <label>最近问答
+      <select id="queryHistorySelect"></select>
+    </label>
+    <label>历史筛选
+      <input id="queryHistoryFilter" placeholder="按问题、来源或trace过滤" />
+    </label>
+    <label>历史角色筛选
+      <select id="queryHistoryRoleFilter">
+        <option value="">全部角色</option>
+        <option value="doctor">doctor</option>
+        <option value="nurse">nurse</option>
+        <option value="pharmacist">pharmacist</option>
+        <option value="admin">admin</option>
+      </select>
+    </label>
+    <div id="queryHistoryMeta" class="hint"></div>
+    <button id="btnClearHistoryFilter">清空筛选</button>
+    <button id="btnApplyQueryHistory">加载历史</button>
+    <button id="btnClearQueryHistory">清空历史</button>
+    <button id="btnDeleteQueryHistory">删除当前历史</button>
+    <button id="btnCopyHistoryTrace">复制历史trace</button>
+    <button id="btnClearQueryDraft">清空问题输入</button>
+    <label>问题
+      <input id="queryText" placeholder="例如：术后VTE护理路径" />
+    </label>
+    <label>用户角色
+      <select id="queryRole">
+        <option>doctor</option>
+        <option>nurse</option>
+        <option>pharmacist</option>
+        <option>admin</option>
+      </select>
+    </label>
+    <label>来源过滤（可选）
+      <input id="querySource" placeholder="如 呼吸内科SOP" />
+    </label>
+    <button id="btnQuery">提交问答</button>
+    <button id="btnCopyQuery">复制当前问题</button>
+    <button id="btnCopyTrace">复制trace_id</button>
+    <button id="btnTraceFromQuery">查看轨迹详情</button>
+    <div id="queryRiskAlert" class="risk-banner" hidden></div>
+    <div id="querySummary"></div>
+    <pre id="queryBox"></pre>
+  </section>
+
+  <section class="card" id="upload">
+    <h2>文档上传</h2>
+    <label>文件 <input id="uploadFile" type="file" /></label>
+    <label>source <input id="uploadSource" value="前端联调SOP" /></label>
+    <label>version <input id="uploadVersion" value="v1" /></label>
+    <label>effective_date <input id="uploadDate" value="2026-03-31" /></label>
+    <button id="btnUpload">上传文档</button>
+    <pre id="uploadBox"></pre>
+  </section>
+
+  <section class="card" id="integrity" data-perm-section="admin">
+    <h2>系统完整性</h2>
+      <button id="btnIntegrity" data-perm="admin">检查完整性（admin）</button>
+      <button id="btnCopyIntegrityRemediations" data-perm="admin">复制修复建议（admin）</button>
+    <pre id="integrityBox"></pre>
+  </section>
+
+  <section class="card" id="docs">
+    <h2>文档治理</h2>
+    <div class="grid">
+      <label>状态筛选
+        <select id="docStatus">
+          <option value="">全部</option>
+          <option value="pending_review">pending_review</option>
+          <option value="approved">approved</option>
+          <option value="rejected">rejected</option>
+          <option value="needs_evidence">needs_evidence</option>
+          <option value="archived">archived</option>
+        </select>
+      </label>
+      <label>source筛选
+        <input id="docSource" placeholder="可选，如 护理部SOP" />
+      </label>
+      <label>limit
+        <input id="docLimit" value="20" />
+      </label>
+      <label>offset
+        <input id="docOffset" value="0" />
+      </label>
+      <button id="btnListDocs">查询文档</button>
+      <button id="btnDocsResetFilters">重置筛选</button>
+      <button id="btnDocsPrev">上一页</button>
+      <button id="btnDocsNext">下一页</button>
+    </div>
+    <pre id="docsBox"></pre>
+    <hr />
+    <div class="grid">
+      <label>doc_id
+        <input id="reviewDocId" placeholder="例如 doc-20260331-001" />
+      </label>
+      <label>reviewer
+        <input id="reviewerName" value="frontend-reviewer" />
+      </label>
+      <label>action
+        <select id="reviewAction">
+          <option value="approve">approve</option>
+          <option value="reject">reject</option>
+          <option value="request_evidence">request_evidence</option>
+          <option value="rollback">rollback</option>
+        </select>
+      </label>
+      <button id="btnReview" data-perm="review">提交审核</button>
+    </div>
+    <pre id="reviewBox"></pre>
+    <div class="grid">
+      <label>批量 doc_ids（逗号分隔）
+        <input id="bulkDocIds" placeholder="doc-a,doc-b,doc-c" />
+      </label>
+      <label>bulk reviewer
+        <input id="bulkReviewer" value="frontend-bulk-reviewer" />
+      </label>
+      <label>bulk action
+        <select id="bulkReviewAction">
+          <option value="approve">approve</option>
+          <option value="reject">reject</option>
+          <option value="request_evidence">request_evidence</option>
+          <option value="rollback">rollback</option>
+        </select>
+      </label>
+      <button id="btnBulkReview" data-perm="review">提交批量审核</button>
+      <button id="btnReviewStats" data-perm="audit">查询审核统计</button>
+      <button id="btnReviewTargetLogs" data-perm="audit">查询目标审核流水</button>
+    </div>
+    <hr />
+    <div class="grid">
+      <label>文档详情/管理 doc_id
+        <input id="docManageId" placeholder="输入 doc_id 执行详情/归档/删除" />
+      </label>
+      <button id="btnDocDetail">查询详情</button>
+      <button id="btnDocArchive" data-perm="review">归档（review）</button>
+      <button id="btnDocDelete" data-perm="admin">删除（admin，仅已归档）</button>
+    </div>
+    <pre id="docManageBox"></pre>
+  </section>
+
+  <section class="card" id="ops">
+    <h2>问答反馈闭环</h2>
+    <div class="grid">
+      <label>trace_id
+        <input id="feedbackTraceId" placeholder="来自问答返回的 trace_id" />
+      </label>
+      <label>反馈类型
+        <select id="feedbackType">
+          <option value="inaccurate">inaccurate</option>
+          <option value="outdated">outdated</option>
+          <option value="no_citation">no_citation</option>
+        </select>
+      </label>
+      <label>comment
+        <input id="feedbackComment" placeholder="可选：补充说明" />
+      </label>
+      <button id="btnFeedback">提交反馈</button>
+    </div>
+    <div class="grid">
+      <label>日志筛选 trace_id
+        <input id="feedbackLogTraceId" placeholder="可选" />
+      </label>
+      <label>日志筛选类型
+        <select id="feedbackLogType">
+          <option value="">全部</option>
+          <option value="inaccurate">inaccurate</option>
+          <option value="outdated">outdated</option>
+          <option value="no_citation">no_citation</option>
+        </select>
+      </label>
+      <label>日志 limit
+        <input id="feedbackLogLimit" value="20" />
+      </label>
+      <label>日志 offset
+        <input id="feedbackLogOffset" value="0" />
+      </label>
+      <button id="btnFeedbackLogs" data-perm="audit">查询反馈日志（audit）</button>
+      <button id="btnFeedbackLogsReset" data-perm="audit">重置反馈筛选</button>
+      <button id="btnFeedbackLogsPrev" data-perm="audit">反馈上一页</button>
+      <button id="btnFeedbackLogsNext" data-perm="audit">反馈下一页</button>
+    </div>
+    <div id="feedbackLogHint" class="hint"></div>
+    <pre id="feedbackBox"></pre>
+  </section>
+
+  <section class="card" id="audit" data-perm-section="audit">
+    <h2>问答轨迹审计</h2>
+    <div class="grid">
+      <label>source筛选
+        <input id="traceSource" placeholder="可选，如 呼吸内科SOP" />
+      </label>
+      <label>risk_level筛选
+        <select id="traceRiskLevel">
+          <option value="">全部</option>
+          <option value="low">low</option>
+          <option value="medium">medium</option>
+          <option value="high">high</option>
+        </select>
+      </label>
+      <label>轨迹 limit
+        <input id="traceLimit" value="20" />
+      </label>
+      <label>轨迹 offset
+        <input id="traceOffset" value="0" />
+      </label>
+      <button id="btnListTraces" data-perm="audit">查询轨迹（audit）</button>
+      <button id="btnTraceResetFilters" data-perm="audit">重置轨迹筛选</button>
+      <button id="btnTracePrev" data-perm="audit">轨迹上一页</button>
+      <button id="btnTraceNext" data-perm="audit">轨迹下一页</button>
+    </div>
+    <div class="grid">
+      <label>trace_id详情
+        <input id="traceDetailId" placeholder="输入 trace_id 查询详情" />
+      </label>
+      <button id="btnTraceDetail" data-perm="audit">查询轨迹详情（audit）</button>
+    </div>
+    <pre id="traceBox"></pre>
+  </section>
+
+  <section class="card" id="systemOps" data-perm-section="admin">
+    <h2>系统诊断与进度</h2>
+    <div class="grid">
+      <button id="btnSystemConfig" data-perm="admin">读取系统配置（admin）</button>
+      <button id="btnSystemDeps" data-perm="admin">读取依赖诊断（admin）</button>
+      <button id="btnBacklog" data-perm="audit">读取Backlog进度（audit）</button>
+      <button id="btnAdminReset" data-perm="admin">重置演示数据（admin）</button>
+    </div>
+    <pre id="systemBox"></pre>
+  </section>
+
+  <section class="card" data-perm-section="admin">
+    <h2>系统打包与预览</h2>
+    <div class="grid">
+      <label>打包格式
+        <select id="packageFormat">
+          <option value="tar.gz">tar.gz</option>
+          <option value="zip">zip</option>
+        </select>
+      </label>
+      <label>exclude（可选，glob）
+        <input id="packageExclude" placeholder="例如 *.log" />
+      </label>
+      <label>sample_limit
+        <input id="packageSampleLimit" value="20" />
+      </label>
+      <button id="btnPackagePreview" data-perm="admin">预览打包（admin）</button>
+      <button id="btnPackageBuild" data-perm="admin">执行打包（admin）</button>
+    </div>
+    <pre id="packageBox"></pre>
+  </section>
+
+  <section class="card" data-perm-section="audit">
+    <h2>周报与运营指标</h2>
+    <div class="grid">
+      <label>days
+        <input id="reportDays" value="7" />
+      </label>
+      <label>format
+        <select id="reportFormat">
+          <option value="json">json</option>
+          <option value="markdown">markdown</option>
+        </select>
+      </label>
+      <label>now（可选 ISO）
+        <input id="reportNow" placeholder="例如 2026-03-31T00:00:00+00:00" />
+      </label>
+      <button id="btnWeeklyReport" data-perm="audit">读取周报（audit）</button>
+    </div>
+    <pre id="reportBox"></pre>
+  </section>
+
+  <section class="card" data-perm-section="admin">
+    <h2>数据快照管理</h2>
+    <div class="grid">
+      <button id="btnExportSnapshot" data-perm="admin">导出快照（admin）</button>
+      <button id="btnImportSnapshot" data-perm="admin">导入快照（admin）</button>
+    </div>
+    <label>导入JSON
+      <textarea id="snapshotJson" rows="8" placeholder='粘贴 SnapshotImportRequest JSON'></textarea>
+    </label>
+    <pre id="snapshotBox"></pre>
+  </section>
+
+  <section class="card" data-perm-section="audit">
+    <h2>问答统计分析</h2>
+    <div class="grid">
+      <label>source（可选）
+        <input id="queryStatsSource" placeholder="如 呼吸内科SOP" />
+      </label>
+      <button id="btnQueryRiskStats" data-perm="audit">风险统计（audit）</button>
+      <button id="btnQuerySources" data-perm="audit">来源分布（audit）</button>
+      <button id="btnQueryRiskLevels" data-perm="audit">风险级别目录（audit）</button>
+    </div>
+    <pre id="queryStatsBox"></pre>
+  </section>
+
+  <section class="card" data-perm-section="audit">
+    <h2>指标看板</h2>
+    <div class="grid">
+      <button id="btnDashboard" data-perm="audit">刷新看板（audit）</button>
+    </div>
+    <div id="dashboardSummary"></div>
+    <pre id="dashboardBox"></pre>
+  </section>
+
+  <section class="card" data-perm-section="review">
+    <h2>反馈处置管理</h2>
+    <div class="grid">
+      <label>trace_id
+        <input id="feedbackManageTraceId" placeholder="要更新状态的 trace_id" />
+      </label>
+      <label>status
+        <select id="feedbackManageStatus">
+          <option value="open">open</option>
+          <option value="in_progress">in_progress</option>
+          <option value="resolved">resolved</option>
+          <option value="rejected">rejected</option>
+        </select>
+      </label>
+      <button id="btnFeedbackStatus" data-perm="review">更新反馈状态（review）</button>
+      <button id="btnFeedbackStats" data-perm="audit">查询反馈统计（audit）</button>
+    </div>
+    <pre id="feedbackManageBox"></pre>
+  </section>
+
+  <section class="card" data-perm-section="audit">
+    <h2>审计日志查询</h2>
+    <div class="grid">
+      <label>action（可选）
+        <input id="auditAction" placeholder="如 query / upload" />
+      </label>
+      <label>from_time（可选）
+        <input id="auditFromTime" placeholder="如 2026-03-01T00:00:00+00:00" />
+      </label>
+      <label>to_time（可选）
+        <input id="auditToTime" placeholder="如 2026-03-31T23:59:59+00:00" />
+      </label>
+      <label>limit
+        <input id="auditLimit" value="20" />
+      </label>
+      <label>offset
+        <input id="auditOffset" value="0" />
+      </label>
+      <button id="btnAuditLogs" data-perm="audit">查询审计日志（audit）</button>
+      <button id="btnAuditResetFilters" data-perm="audit">重置审计筛选</button>
+      <button id="btnAuditPrev" data-perm="audit">审计上一页</button>
+      <button id="btnAuditNext" data-perm="audit">审计下一页</button>
+    </div>
+    <pre id="auditBox"></pre>
+  </section>
+
+  <script src="./app.js"></script>
+</body>
+</html>

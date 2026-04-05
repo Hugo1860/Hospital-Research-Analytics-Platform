@@ -1,0 +1,13 @@
+epic,story_id,title,priority,owner,sprint,acceptance_criteria,status
+知识接入与治理,KB-101,文档上传与解析链路,MUST,后端,W1,"支持PDF/Word上传并生成结构化切片",DONE
+知识接入与治理,KB-102,文档元数据字段校验,MUST,后端,W1,"source/version/effective_date缺失时报错",DONE
+知识接入与治理,KB-103,医学审核发布流,MUST,后端+前端,W3,"通过/驳回/补证据/回滚完整可用",DONE
+检索与问答,QA-201,向量检索服务,MUST,算法,W2,"Recall@10达到基线目标",DONE
+检索与问答,QA-202,关键词检索(BM25),MUST,后端,W2,"关键词召回可与向量召回融合",DONE
+检索与问答,QA-203,结果重排与时效过滤,MUST,算法,W3,"高版本且生效文档排序优先",DONE
+检索与问答,QA-204,引用对齐校验器,MUST,后端,W4,"无引用时禁止确定性建议输出",DONE
+检索与问答,QA-205,高风险提示策略,MUST,后端,W4,"剂量/禁忌/急救关键词触发提醒",DONE
+反馈与运营,OP-301,反馈工单流转,MUST,前端+后端,W5,"反馈状态可追踪并可回流处理",DONE
+反馈与运营,OP-302,核心指标看板,SHOULD,后端,W6,"展示命中率/引用率/负反馈率/周活",DONE
+安全与合规,SEC-401,问答审计日志,MUST,后端,W5,"按用户、时间、trace_id可检索",DONE
+安全与合规,SEC-402,角色权限与脱敏,MUST,后端,W6,"角色访问控制和默认脱敏生效",DONE
